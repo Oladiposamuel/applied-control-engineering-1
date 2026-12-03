@@ -205,29 +205,12 @@ function show(i) {
     ' · clipping '+r.saturation+(r.boundary_active?' · no-reverse clamp active':'')+
     (series.length>1?' · comparison speed '+fmt(series[1][i].v_mps)+' m/s':'');
   drawCursor.forEach(fn=>fn?.(r.t_s));
-  $('evidence').querySelectorAll('tr[data-index]').forEach(tr=>tr.setAttribute('aria-current',String(Number(tr.dataset.index)===i)));
 }
 let forceScale=1, arrowScale=1;
-const eulerExpected=[[100,25,.163307947],[125,25.163307947,.161100185],[150.163307947,25.324408132,.158908185],
-  [175.487716079,25.483316318,.156732306],[200.971032397,25.640048624,.154572888]];
-const checks={E01:[0,'a_raw_mps2',1.557278780488,1e-8],E02:[-1,'v_mps',78.602798471804,.05],
-  E03:[100,'a_raw_mps2',-.846815197590,1e-8],E04:[4,'v_mps',25.64004862353,1e-6],E05:[0,'u_cmd_N',3255.038079268091,1e-5],
-  E06:[100,'a_raw_mps2',-.846815197590,1e-8],E07:[-1,'v_mps',25,1e-8],E08:[0,'u_actual_N',2500,1e-5],E09:[0,'a_raw_mps2',1.233878780488,1e-8]};
-function evidence(custom) {
-  const [i,key,expected,tolerance]=checks[config.id];
-  const actual=series[0].at(i)?.[key];
-  $('evidence').textContent=custom?'Preset oracle checks apply to original inputs.':
-    (Math.abs(actual-expected)<=tolerance?'Pass':'Fail')+' · '+key+' expected '+expected+' · computed '+Number(actual.toPrecision(12))+' · absolute tolerance '+tolerance;
-  if (config.id!=='E04' || custom) return;
-  $('evidence').insertAdjacentHTML('beforeend','<div class="vehicle-table"><table><thead><tr><th>Time (s)</th><th>Position (m)</th><th>Speed (m/s)</th><th>Acceleration (m/s²)</th><th>Check</th></tr></thead><tbody>'+
-    series[0].map((r,j)=>'<tr data-index="'+j+'"><td><button type="button" data-seek="'+j+'">'+fmt(r.t_s,0)+'</button></td><td>'+fmt(r.x_m,6)+'</td><td>'+fmt(r.v_mps,6)+'</td><td>'+fmt(r.a_raw_mps2,6)+'</td><td>'+
-      ([r.x_m,r.v_mps,r.a_raw_mps2].every((n,k)=>Math.abs(n-eulerExpected[j][k])<1e-6)?'Pass':'Fail')+'</td></tr>').join('')+'</tbody></table></div>');
-  $('evidence').querySelectorAll('[data-seek]').forEach(b=>b.onclick=()=>seek(Number(b.dataset.seek)));
-}
 
 function stop() { running=false; previous=null; $('play').textContent='Play'; }
 function seek(i) { stop(); elapsed=series[0][i].t_s; show(i); }
-function install(c,custom=false,other=null) {
+function install(c,other=null) {
   const next=[simulate(c)];
   if (other) next.push(simulate(other));
   config=c;series=next;
@@ -248,7 +231,7 @@ function install(c,custom=false,other=null) {
   $('plotLegend').textContent=other?'Solid '+c.id+' · dashed '+other.id+'. Signal colors follow the labels in each chart.':'Vertical cursor follows the schematic. Capacity is theoretical when upper limits are inactive.';
   $('message').textContent=[c.dt_s>.25?'Coarse Euler step. Compare with a smaller Δt.':'',
     c.mode!=='open_loop' && series[0].some(r=>r.ff_N>actuate(0,c.reference_mps,c.parameters,true)[0])?'Target feedforward exceeds configured capacity on this grade.':''].filter(Boolean).join(' ');
-  evidence(custom);drawAll();seek(0);instant();
+  drawAll();seek(0);instant();
   for (const id of ['play','rewind','step','gradeJump','timeline','csv','json']) $(id).disabled=false;
 }
 
@@ -282,13 +265,12 @@ async function init() {
   if (!response.ok) throw Error('Could not load worked examples.');
   presets=await response.json();
   const get=id=>presets.find(c=>c.id===id);
-  $('scenario').replaceChildren(...presets.map(c=>new Option(c.id+' · '+c.description,c.id)));
   $('scenario').onchange=()=>{ $('comparison').value='';loadPreset(get($('scenario').value)); };
   $('comparison').onchange=()=>{
     const value=$('comparison').value;
     if(!value) return loadPreset(get($('scenario').value));
     const c=get(value),other=get(value==='E06'?'E07':'E09');
-    $('scenario').value=value;populate(c);install(c,false,other);
+    $('scenario').value=value;populate(c);install(c,other);
   };
   $('reset').onclick=()=>{$('scenario').onchange();};
   $('nominal').onclick=()=>{$('scenario').value='E01';$('scenario').onchange();};
@@ -303,7 +285,7 @@ async function init() {
     c.initial_state=[value('x'),value('v')];
     c.grade_schedule=value('event')===0?[[0,value('second')]]:[[0,value('grade')]];
     if(value('event')>0)c.grade_schedule.push([value('event'),value('second')]);
-    try { install(c,true);$('comparison').value=''; }
+    try { install(c);$('comparison').value=''; }
     catch(error) {
       $('message').textContent=error.message+' The previous valid trace is still shown.';
       for (const id of ['play','rewind','step','gradeJump','timeline','csv','json']) $(id).disabled=true;
@@ -325,7 +307,9 @@ async function init() {
   }
   $('csv').onclick=()=>download('csv');$('json').onclick=()=>download('json');
   window.addEventListener('resize',()=>{drawAll();show(index);});
-  $('comparison').value='E06';$('comparison').onchange();$('gradeJump').onclick();
+  const requested=get(new URLSearchParams(location.search).get('case'));
+  if(requested){$('scenario').value=requested.id;loadPreset(requested);}
+  else{$('comparison').value='E06';$('comparison').onchange();$('gradeJump').onclick();}
   requestAnimationFrame(tick);
 }
 init().catch(error=>{$('message').textContent=error.message;});

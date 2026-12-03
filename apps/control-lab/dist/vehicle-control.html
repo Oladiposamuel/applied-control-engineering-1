@@ -7,36 +7,49 @@
 </head>
 <body>
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">CL</span> CONTROL LAB</a><nav class="phase-nav" aria-label="Projects"><a href="pi-control.html">PI</a><a href="two-tank.html">Tanks</a><a href="train-control.html">Train</a><a class="active" href="vehicle-control.html">Vehicle</a></nav></header>
-<main class="vehicle">
-<header class="vehicle-intro"><p>APPLIED CONTROL ENGINEERING · PROJECT 04</p><h1>Vehicle longitudinal control</h1><p>Follow the force balance as a vehicle climbs, a grade changes, or the motor reaches its wheel-power limit.</p><a href="vehicle-control-report.html">Technical report</a> · <a href="https://github.com/Oladiposamuel/applied-control-engineering-1">Repository</a></header>
-<section class="vehicle-card">
-<label for="scenario">Worked example</label> <select id="scenario"></select><p id="scenarioNote"></p>
-<label for="comparison">Compare traces</label> <select id="comparison"><option value="">Off</option><option value="E06">E06 / E07 · feedforward</option><option value="E08">E08 / E09 · power</option></select>
+<main class="vehicle vehicle-walkthrough">
+<header class="vehicle-intro"><h1>Vehicle longitudinal control</h1><p>Follow nine simulations from an uphill force balance to grade-aware speed control and the wheel-power limit.</p><a href="vehicle-control-report.html">Technical report and handwritten notes</a></header>
+<nav class="vehicle-jump" aria-label="On this page"><a href="#hill">Hill climb</a><a href="#equilibrium">Equilibrium</a><a href="#grade">Grade step</a><a href="#euler">Euler updates</a><a href="#tracking">Speed tracking</a><a href="#feedforward">Feedforward comparison</a><a href="#power">Power comparison</a></nav>
+<p id="walkthroughStatus" role="status"></p>
+<section class="vehicle-card" id="hill" data-cases="E01" aria-labelledby="hill-title">
+<h2 id="hill-title">How much force is left to accelerate?</h2>
+<p>A 1,500 kg vehicle starts at 20 m/s on a 5° incline. It receives 4,000 N of traction with upper limits disabled. At the first sample, 220 N of rolling resistance, 162 N of drag, and 1,282 N from gravity leave about 2,336 N to accelerate the vehicle.</p>
+<p><strong>Watch the acceleration fall as speed rises.</strong> Drag grows with the square of speed, so the same traction leaves less net force at higher speeds.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E01">Change the hill-climb inputs</a>
 </section>
-<section class="vehicle-card vehicle-run"><h2>Motion and force balance</h2>
-<div class="vehicle-player"><button type="button" id="play">Play</button><button type="button" id="rewind">Rewind</button><button type="button" id="step">Step</button><button type="button" id="gradeJump" hidden>Jump to grade change</button><label>Speed <select id="rate"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select></label><label class="vehicle-scrub">Timeline <input id="timeline" type="range" min="0" max="0" value="0"></label><output id="clock"></output></div>
-<p id="gradeReadout" class="vehicle-secondary"></p>
-<div class="vehicle-comparison">
-<section><h3 id="primaryTitle"></h3>
-<div id="scene" class="vehicle-scene" role="img" aria-label="Schematic vehicle and grade">
-<div id="road" class="vehicle-road"><div id="car" class="vehicle-car"><i></i><i></i></div><span id="tractionArrow"></span><span id="resistArrow"></span></div>
-</div>
-<dl id="readouts" class="vehicle-readouts"></dl></section>
-<section id="comparisonPanel" hidden><h3 id="comparisonTitle"></h3>
-<div id="comparisonScene" class="vehicle-scene" role="img" aria-label="Comparison vehicle on the same distance scale">
-<div id="comparisonRoad" class="vehicle-road"><div class="vehicle-car vehicle-car-alt"><i></i><i></i></div><span class="vehicle-force-forward" id="comparisonTraction"></span><span class="vehicle-force-back" id="comparisonResistance"></span></div>
-</div>
-<dl id="comparisonReadouts" class="vehicle-readouts"></dl></section>
-</div>
-<p class="vehicle-secondary">Schematic time-based grade. Road markings track distance travelled. Teal shows delivered traction and amber shows total resistance.</p>
-<details class="vehicle-extra"><summary>Force breakdown for this sample</summary><div id="forces"></div><p id="status"></p></details>
+<section class="vehicle-card" id="equilibrium" data-cases="E02" aria-labelledby="equilibrium-title">
+<h2 id="equilibrium-title">When traction and resistance balance</h2>
+<p>Extend the same 4,000 N hill climb to 300 seconds. The simulated speed approaches 78.60 m/s as the net force approaches zero. The vehicle keeps moving along the road at nearly constant speed. This is the equilibrium of the ideal constant-force model.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E02">Change the equilibrium inputs</a>
 </section>
-<details class="vehicle-card"><summary>Change simulation parameters</summary><form id="parameters"><div id="fields" class="vehicle-fields"></div><button>Apply</button> <button type="button" id="reset">Reset preset</button> <button type="button" id="nominal">Reset nominal</button></form></details>
-<p id="message" role="status"></p>
-<section class="vehicle-card"><h2>Time histories</h2><p id="plotLegend"></p><div id="charts" class="vehicle-charts"></div><details id="moreCharts" class="vehicle-extra"><summary>All other traces</summary><div id="extraCharts" class="vehicle-charts"></div></details></section>
-<section class="vehicle-card"><h2>Traction operating envelope</h2><p id="baseSpeed"></p><canvas id="envelope" role="img" aria-label="Traction capacity versus speed"></canvas>
-<p id="envelopePoint"></p><form id="instant"><label>Speed (m/s) <input id="instantSpeed" type="number" min="0" max="150" step="any" value="40" required></label> <label>Request (N) <input id="instantForce" type="number" step="any" min="-100000" max="100000" value="1000" required></label> <button>Evaluate</button></form><button type="button" id="request1000">40 m/s · 1,000 N request</button> <button type="button" id="request4000">40 m/s · 4,000 N request</button><p id="instantResult" aria-live="polite"></p></section>
-<section class="vehicle-card"><h2>Numerical evidence</h2><div id="evidence"></div><button type="button" id="csv">Download CSV</button> <button type="button" id="json">Download JSON</button></section>
-<section class="vehicle-card"><h2>Model limits</h2><p>This forward-only model uses ideal grade observation, instantaneous traction and explicit Forward Euler. Negative requests clip to zero traction. The zero-speed clamp is an integration boundary and does not model a brake. Ideal benchmarks disable upper traction limits. <a href="vehicle-control-report.html">Read the assumptions and handwritten corrections.</a></p></section>
-</main><script src="vehicle-model.js"></script><script src="vehicle-control.js"></script>
+<section class="vehicle-card" id="grade" data-cases="E03" data-start="event" aria-labelledby="grade-title">
+<h2 id="grade-title">What changes when the road gets steeper?</h2>
+<p>The vehicle starts at the 5° equilibrium. At 10 s the grade rises to 10°. Speed is still 78.60 m/s in that instant, so aerodynamic drag stays the same. The downhill component of gravity increases immediately and acceleration drops to about −0.847 m/s². Speed then falls toward the new equilibrium of 55.10 m/s.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E03">Change the grade-step inputs</a>
+</section>
+<section class="vehicle-card" id="euler" data-cases="E04" aria-labelledby="euler-title">
+<h2 id="euler-title">Advance the model one second at a time</h2>
+<p>Start at 100 m and 25 m/s with 2,000 N of traction on a 5° incline. Press <strong>Step</strong> to reproduce each handwritten update. Forward Euler uses the current speed to update position and the current acceleration to update speed. After the first step, position is 125 m and speed is about 25.163 m/s.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E04">Change the Euler inputs</a>
+</section>
+<section class="vehicle-card" id="tracking" data-cases="E05" aria-labelledby="tracking-title">
+<h2 id="tracking-title">Use speed error to close the gap</h2>
+<p>The target is 25 m/s and the vehicle starts at 22 m/s on a 5° incline. Feedforward supplies the estimated load at the target, about 1,755 N. The initial 3 m/s error adds 1,500 N of proportional correction. As speed approaches the target, that correction tends to zero.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E05">Change the tracking inputs</a>
+</section>
+<section class="vehicle-card" id="feedforward" data-cases="E06 E07" data-start="event" aria-labelledby="feedforward-title">
+<h2 id="feedforward-title">Fixed vs. grade-aware feedforward</h2>
+<p>Both vehicles are at 25.00 m/s when the grade changes from 5° to 10° at 10 s. Fixed feedforward still requests about 1,755 N, leaving a force deficit. Grade-aware feedforward updates its request to about 3,025 N and balances the new load. Step forward to see the speed traces diverge.</p>
+<p>The fixed controller finishes at about <strong>22.55 m/s</strong>. The grade-aware controller holds <strong>25.00 m/s</strong> with exact knowledge of the grade and modeled resistance.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html#comparison">Explore the feedforward parameters</a>
+</section>
+<section class="vehicle-card" id="power" data-cases="E08 E09" aria-labelledby="power-title">
+<h2 id="power-title">Power-limited vs. ideal traction</h2>
+<p>Both vehicles start at 40 m/s and request 4,000 N uphill. The 100 kW limit caps delivered traction at 2,500 N at that speed. Initial acceleration is about 0.234 m/s² with the limit and 1.234 m/s² in the ideal run.</p>
+<p><strong>Capacity and delivered traction are separate.</strong> At 40 m/s, a 1,000 N request fits under the 2,500 N capacity and delivers all 1,000 N.</p>
+<div class="vehicle-demo"></div><a href="vehicle-parameter-lab.html?case=E08">Change the limits and try the operating envelope</a>
+</section>
+<section class="vehicle-card"><h2>Model assumptions</h2><p>The runs use forward-only motion, explicit Forward Euler, prescribed uphill grades, and instantaneous traction. Negative requests clip to zero and the speed clamp prevents reversal. Ideal runs disable the upper traction and wheel-power limits. <a href="vehicle-control-report.html">Read the model and derivations</a>.</p></section>
+</main>
+<script src="vehicle-model.js"></script><script src="vehicle-walkthrough.js"></script>
 </body></html>
