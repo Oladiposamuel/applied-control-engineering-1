@@ -22,6 +22,7 @@ const specifications = [
   ['Wheel power (kW)', [['power_W','Actual'],['limit','Limit']]],
 ];
 const palette = ['#06767c','#b05121','#405a9d'];
+const chartPanels = [];
 const fmt = (v,d=2) => Number(v).toFixed(d).replace('-', '−');
 const fields = new Map();
 let presets, config, series, index=0, running=false, elapsed=0, previous=null, drawCursor=[];
@@ -57,7 +58,7 @@ for (const [title,keys] of specifications) {
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',title+' versus simulation time');
   panel.append(canvas);
-  $('charts').append(panel);
+  chartPanels.push({panel,canvas});
 }
 
 function populate(c) {
@@ -81,9 +82,13 @@ function graph(canvas, lines, events=[], cursor=false) {
   const ylo=low-margin,yhi=high+margin;
   const X=v=>48+v/xmax*(w-61),Y=v=>h-30-(v-ylo)/(yhi-ylo)*(h-44);
   ctx.font='11px system-ui';ctx.fillStyle='#334754';
-  const draw=(coords,color,dash=[])=>{
+  const draw=(coords,color,dash=[],step=false)=>{
     ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;
-    coords.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));
+    coords.forEach(([x,y],i)=>{
+      if (!i) return ctx.moveTo(X(x),Y(y));
+      if(step) ctx.lineTo(X(x),Y(coords[i-1][1]));
+      ctx.lineTo(X(x),Y(y));
+    });
     ctx.stroke();ctx.setLineDash([]);
   };
   for(let i=0;i<4;i++){
@@ -95,18 +100,28 @@ function graph(canvas, lines, events=[], cursor=false) {
   const end=fmt(xmax,xmax<10?2:0)+(cursor?' s':' m/s');
   ctx.fillText(end,X(xmax)-ctx.measureText(end).width,h-10);
   for(const e of events) draw([[e,ylo],[e,yhi]],'#87929a',[3,3]);
-  for(const l of lines) draw(l.data,l.color,l.dash);
+  for(const l of lines) draw(l.data,l.color,l.dash,l.step);
   if (cursor) {
     const image=ctx.getImageData(0,0,canvas.width,canvas.height);
     return t=>{ctx.putImageData(image,0,0);draw([[t,ylo],[t,yhi]],'#101820');};
   }
+  const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+  return (x,y,ideal)=>{
+    ctx.putImageData(image,0,0);
+    ctx.beginPath();
+    ctx.arc(X(x),Y(y),5,0,Math.PI*2);
+    ctx.fillStyle=ideal?'#b05121':'#101820';
+    ctx.fill();
+    ctx.strokeStyle='white';ctx.stroke();
+  };
 }
 
 function drawAll() {
   if (!series) return;
-  const canvases=$('charts').querySelectorAll('canvas');
   const events=config.grade_schedule.slice(1).map(x=>x[0]);
   drawCursor=specifications.map(([,keys],i)=>{
+    const {canvas}=chartPanels[i];
+    if (!canvas.clientWidth) return null;
     const lines=[];
     series.forEach((rows,j)=>keys.forEach(([key],k)=>{
       if (key==='limit' && !rows[0].limits_enabled || key==='v_ref_mps' && config.mode==='open_loop') return;
@@ -114,20 +129,47 @@ function drawAll() {
       const data=rows.filter((r,n)=>n%stride===0 || n===rows.length-1 ||
         events.some(t=>Math.abs(r.t_s-t)<=config.dt_s*1.00001)).map(r=>[r.t_s,key==='limit' ?
         config.parameters.power_limit/1000 : r[key]/(key==='power_W'?1000:1)]);
-      lines.push({data,color:palette[k%3],dash:j?[6,4]:[]});
+      lines.push({data,color:palette[k%3],dash:j?[6,4]:[],
+        step:['grade_deg','rolling_N','grade_force_N','u_cmd_N','u_actual_N','power_W','a_raw_mps2'].includes(key)});
     }));
-    return graph(canvases[i],lines,events,true);
+    return graph(canvas,lines,events,true);
   });
   const p=config.parameters,base=p.power_limit/p.force_limit;
-  const speeds=Array.from({length:121},(_,i)=>i/2);
-  if (base>0 && base<60) speeds.push(base);
+  const maxSpeed=series.flat().reduce((max,r)=>Math.max(max,r.v_mps),60);
+  const maxActual=series.flat().reduce((max,r)=>Math.max(max,r.u_actual_N),p.force_limit);
+  const speeds=Array.from({length:121},(_,i)=>i*maxSpeed/120);
+  if (base>0 && base<maxSpeed) speeds.push(base);
   speeds.sort((a,b)=>a-b);
-  graph($('envelope'),[
+  drawEnvelopePoint=graph($('envelope'),[
     {data:speeds.map(v=>[v,actuate(0,v,p,true)[0]]),color:palette[0]},
-    {data:[[0,p.force_limit],[60,p.force_limit]],color:palette[1],dash:[4,4]},
+    {data:[[0,p.force_limit],[maxSpeed,p.force_limit]],color:palette[1],dash:[4,4]},
     {data:speeds.filter(v=>v>0 && p.power_limit/v <= p.force_limit*2).map(v=>[v,p.power_limit/v]),color:palette[2],dash:[2,3]},
-  ],base<=60?[base]:[]);
-  $('baseSpeed').textContent='Base speed '+fmt(base)+' m/s. Teal capacity, orange force ceiling, blue wheel-power curve (visible range).';
+    {data:[[0,0],[maxSpeed,maxActual]],color:'transparent'},
+  ],base<=maxSpeed?[base]:[]);
+  $('baseSpeed').textContent='Base speed '+fmt(base)+' m/s. Teal capacity, orange force ceiling, blue wheel-power curve. The dot shows the current sample.';
+}
+
+let drawEnvelopePoint;
+function showReadouts(id,r) {
+  const rows=series.length>1 ? [
+    ['Speed',fmt(r.v_mps)+' m/s'],['Net acceleration',fmt(r.a_raw_mps2,3)+' m/s²'],
+    ['Requested',fmt(r.u_cmd_N,1)+' N'],['Delivered',fmt(r.u_actual_N,1)+' N'],
+    ...(config.mode==='open_loop'?[['Wheel power',fmt(r.power_W/1000)+' kW']]:
+      [['Speed error',fmt(r.error_mps)+' m/s']]),
+  ] : [
+    ['Speed',fmt(r.v_mps)+' m/s'],['Grade',fmt(r.grade_deg,1)+'°'],
+    ['Net acceleration',fmt(r.a_raw_mps2,3)+' m/s²'],
+    ['Requested',fmt(r.u_cmd_N,1)+' N'],[r.limits_enabled?'Available':'Available (inactive)',fmt(r.F_available_N,1)+' N'],
+    ['Delivered',fmt(r.u_actual_N,1)+' N'],
+  ];
+  $(id).innerHTML=rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('');
+}
+function showArrows(r,traction,resistance) {
+  for (const [id,value] of [[traction,r.u_actual_N],[resistance,r.resistance_N]]) {
+    const arrow=$(id);
+    arrow.hidden=value===0;
+    arrow.style.width=(20*value/arrowScale)+'%';
+  }
 }
 
 function show(i) {
@@ -135,6 +177,10 @@ function show(i) {
   const r=series[0][i],first=series[0][0];
   $('timeline').value=i;
   $('clock').textContent=fmt(r.t_s)+' s';
+  const event=config.grade_schedule[1];
+  $('gradeReadout').textContent='Grade '+fmt(r.grade_deg,1)+'°'+
+    (event && i===Math.round(event[0]/config.dt_s)?' · changed from '+fmt(config.grade_schedule[0][1],1)+'° at '+fmt(r.t_s,2)+' s':'');
+  $('step').disabled=i===series[0].length-1;
   $('timeline').setAttribute('aria-valuetext',fmt(r.t_s)+' seconds');
   $('road').style.transform='rotate('+(-r.grade_deg)+'deg)';
   $('road').style.setProperty('--travel',(-(r.x_m-first.x_m)*3%76)+'px');
@@ -142,25 +188,23 @@ function show(i) {
     const other=series[1][i];
     $('comparisonRoad').style.transform='rotate('+(-other.grade_deg)+'deg)';
     $('comparisonRoad').style.setProperty('--travel',(-(other.x_m-series[1][0].x_m)*3%76)+'px');
+    showArrows(other,'comparisonTraction','comparisonResistance');
+    showReadouts('comparisonReadouts',other);
   }
-  for (const [id,value] of [['tractionArrow',r.u_actual_N],['resistArrow',r.resistance_N]]) {
-    const arrow=$(id);
-    arrow.hidden=value===0;
-    arrow.style.width=(20*value/arrowScale)+'%';
-  }
-  $('readouts').replaceChildren(...[
-    fmt(r.x_m)+' m along road',fmt(r.v_mps)+' m/s',fmt(r.grade_deg,1)+'° grade',
-    fmt(r.a_raw_mps2,3)+' m/s² raw',fmt(r.net_N,1)+' N net',fmt(r.power_W/1000)+' kW wheel power',
-  ].map(label=>{const el=document.createElement('span');el.textContent=label;return el;}));
+  showArrows(r,'tractionArrow','resistArrow');
+  showReadouts('readouts',r);
+  drawEnvelopePoint?.(r.v_mps,r.u_actual_N,!r.limits_enabled);
+  $('envelopePoint').textContent='At '+fmt(r.t_s)+' s: '+fmt(r.v_mps)+' m/s · '+fmt(r.u_actual_N,1)+' N delivered'+
+    (r.limits_enabled?'':' (ideal run, upper limits inactive)');
   const bars=[['Requested',r.u_cmd_N],['Available'+(r.limits_enabled?'':' (inactive)'),r.F_available_N],['Delivered',r.u_actual_N]];
   const barScale=Math.max(forceScale,1);
   $('forces').innerHTML=bars.map(([label,val])=>label+' '+fmt(val,1)+' N<div class="vehicle-bar"><i style="left:'+
     (val<0?50-Math.abs(val)/barScale*50:50)+'%;width:'+Math.abs(val)/barScale*50+'%"></i></div>').join('');
-  $('status').textContent='Rolling '+fmt(r.rolling_N,1)+' N · drag '+fmt(r.drag_N,1)+' N · grade '+fmt(r.grade_force_N,1)+
+  $('status').textContent=fmt(r.x_m)+' m along road · '+fmt(r.net_N,1)+' N net · rolling '+fmt(r.rolling_N,1)+' N · drag '+fmt(r.drag_N,1)+' N · grade '+fmt(r.grade_force_N,1)+
     ' N · '+(r.limits_enabled?'Capacity regime '+r.capacity_regime:'Ideal upper limits inactive')+
     ' · clipping '+r.saturation+(r.boundary_active?' · no-reverse clamp active':'')+
     (series.length>1?' · comparison speed '+fmt(series[1][i].v_mps)+' m/s':'');
-  drawCursor.forEach(fn=>fn(r.t_s));
+  drawCursor.forEach(fn=>fn?.(r.t_s));
   $('evidence').querySelectorAll('tr[data-index]').forEach(tr=>tr.setAttribute('aria-current',String(Number(tr.dataset.index)===i)));
 }
 let forceScale=1, arrowScale=1;
@@ -187,11 +231,17 @@ function install(c,custom=false,other=null) {
   const next=[simulate(c)];
   if (other) next.push(simulate(other));
   config=c;series=next;
-  $('comparisonScene').hidden=!other;
+  $('comparisonPanel').hidden=!other;
+  $('primaryTitle').textContent=other?(c.id==='E06'?'Fixed feedforward + P':'Power-limited traction'):c.description;
+  $('comparisonTitle').textContent=c.id==='E06'?'Grade-aware feedforward + P':'Ideal traction';
   $('scene').setAttribute('aria-label',c.id+' vehicle schematic');
   if(other)$('comparisonScene').setAttribute('aria-label',other.id+' vehicle schematic');
   forceScale=series[0].reduce((max,r)=>Math.max(max,Math.abs(r.u_cmd_N),r.F_available_N,r.u_actual_N),1);
-  arrowScale=series[0].reduce((max,r)=>Math.max(max,r.u_actual_N,r.resistance_N),1);
+  arrowScale=series.flat().reduce((max,r)=>Math.max(max,r.u_actual_N,r.resistance_N),1);
+  const mainCharts=c.mode==='open_loop' && (c.id==='E08'||c.id==='E09')?[1,6,7]:[1,2,4];
+  for(const i of mainCharts) $('charts').append(chartPanels[i].panel);
+  chartPanels.forEach(({panel},i)=>{if(!mainCharts.includes(i))$('extraCharts').append(panel);});
+  $('gradeJump').hidden=c.grade_schedule.length<2;
   $('timeline').max=series[0].length-1;
   $('scenarioNote').textContent=c.id+' · '+c.description+' · Δt = '+c.dt_s+' s'+
     (c.mode==='open_loop'?' · Reference speed is informational in open loop.':'');
@@ -199,7 +249,7 @@ function install(c,custom=false,other=null) {
   $('message').textContent=[c.dt_s>.25?'Coarse Euler step. Compare with a smaller Δt.':'',
     c.mode!=='open_loop' && series[0].some(r=>r.ff_N>actuate(0,c.reference_mps,c.parameters,true)[0])?'Target feedforward exceeds configured capacity on this grade.':''].filter(Boolean).join(' ');
   evidence(custom);drawAll();seek(0);instant();
-  for (const id of ['play','rewind','timeline','csv','json']) $(id).disabled=false;
+  for (const id of ['play','rewind','step','gradeJump','timeline','csv','json']) $(id).disabled=false;
 }
 
 function loadPreset(c) { populate(c);install(c); }
@@ -256,19 +306,26 @@ async function init() {
     try { install(c,true);$('comparison').value=''; }
     catch(error) {
       $('message').textContent=error.message+' The previous valid trace is still shown.';
-      for (const id of ['play','rewind','timeline','csv','json']) $(id).disabled=true;
+      for (const id of ['play','rewind','step','gradeJump','timeline','csv','json']) $(id).disabled=true;
     }
   };
   $('timeline').oninput=()=>seek(Number($('timeline').value));
   $('rewind').onclick=()=>seek(0);
+  $('step').onclick=()=>seek(Math.min(index+1,series[0].length-1));
+  $('gradeJump').onclick=()=>seek(Math.round(config.grade_schedule[1][0]/config.dt_s));
+  $('moreCharts').ontoggle=()=>{drawAll();show(index);};
   $('play').onclick=()=>{
     if(running)return stop();
     if(index===series[0].length-1)seek(0);
     running=true;previous=null;$('play').textContent='Pause';
   };
   $('instant').onsubmit=event=>{event.preventDefault();instant();};
+  for(const [id,request] of [['request1000',1000],['request4000',4000]]) {
+    $(id).onclick=()=>{$('instantSpeed').value=40;$('instantForce').value=request;instant();};
+  }
   $('csv').onclick=()=>download('csv');$('json').onclick=()=>download('json');
   window.addEventListener('resize',()=>{drawAll();show(index);});
-  loadPreset(presets[0]);requestAnimationFrame(tick);
+  $('comparison').value='E06';$('comparison').onchange();$('gradeJump').onclick();
+  requestAnimationFrame(tick);
 }
 init().catch(error=>{$('message').textContent=error.message;});

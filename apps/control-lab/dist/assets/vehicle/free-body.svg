@@ -1,11 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" role="img" aria-labelledby="title desc">
-<title id="title">Forces on a vehicle climbing an incline</title><desc id="desc">Traction points uphill, rolling resistance and drag point downhill, the normal force points away from the surface, and weight points vertically down. Gravity components are decompositions of weight.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="context-stroke"/></marker></defs>
-<rect width="700" height="290" fill="#f5fafb"/>
-<g transform="translate(343 154) rotate(-15)">
-<path d="M-292 35H292" stroke="#334655" stroke-width="4"/>
-<rect x="-52" y="-26" width="104" height="52" rx="9" fill="#ccece6" stroke="#334655"/><circle cx="-32" cy="26" r="9" fill="#334655"/><circle cx="32" cy="26" r="9" fill="#334655"/>
-<g stroke-width="3" marker-end="url(#arrow)"><path d="M0 -7H175" stroke="#087f83"/><path d="M0 -7H-171" stroke="#b45524"/><path d="M0 -7V-108" stroke="#234a78"/><path d="M0 -7V90" stroke="#596574" stroke-dasharray="4 4"/><path d="M0 -7H-26" stroke="#596574" stroke-dasharray="4 4"/></g>
-<g fill="#172c3b" font-family="system-ui" font-size="15"><text x="142" y="-18">Traction</text><text x="-262" y="-18">Rolling + drag</text><text x="10" y="-88">Normal</text><text x="-174" y="78">mg sin θ downhill</text><text x="9" y="75">mg cos θ inward</text></g></g>
-<path d="M341 147V257" stroke="#343e4c" stroke-width="3" marker-end="url(#arrow)"/><text x="354" y="263" font-size="17" font-family="system-ui">Weight mg</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" role="img" aria-labelledby="title desc">
+<title id="title">Free-body diagram and gravity decomposition on an incline</title>
+<desc id="desc">The first panel shows traction uphill, rolling resistance and drag downhill, the normal force perpendicular to the incline, and weight vertically downward. The second panel resolves weight along the road and inward normal.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="context-stroke"/></marker></defs>
+<rect width="800" height="340" fill="#f5fafb"/>
+<path d="M490 20V320" stroke="#aebec4"/>
+<g font-family="system-ui" fill="#172c3b">
+<text x="22" y="35" font-size="20" font-weight="700">Forces on the vehicle</text>
+<text x="515" y="35" font-size="20" font-weight="700">Weight components</text>
+<g transform="translate(240 171) rotate(-15)">
+<path d="M-195 30H199" stroke="#334655" stroke-width="3"/>
+<rect x="-51" y="-23" width="102" height="47" rx="8" fill="#ccece6" stroke="#334655"/>
+<circle cx="-32" cy="24" r="8" fill="#334655"/><circle cx="32" cy="24" r="8" fill="#334655"/>
+<g fill="none" stroke-width="3" marker-end="url(#arrow)">
+<path d="M0 0H150" stroke="#087f83"/><path d="M0 0H-155" stroke="#b45524"/><path d="M0 0V-100" stroke="#234a78"/>
+<path d="M98 43H187" stroke="#4c6472" stroke-width="2"/>
+</g></g>
+<g fill="none" stroke="#596574" stroke-width="2"><path d="M60 250H184" stroke-dasharray="4 4"/><path d="M98 250A38 38 0 0 0 97 240"/></g>
+<path d="M240 171V276" stroke="#343e4c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="163" y="70">Normal force</text><text x="314" y="121">Traction</text><text x="35" y="170">Rolling + drag</text>
+<text x="398" y="172">+x uphill</text><text x="104" y="247">θ</text><text x="248" y="281">Weight mg</text>
+<g transform="translate(650 121) rotate(-15)" fill="none" stroke-width="3">
+<path d="M-108 0H104" stroke="#aebec4" stroke-width="1"/>
+<path d="M0 0H-39 M0 0V145" stroke="#087f83" marker-end="url(#arrow)"/>
+<path d="M-39 0V145H0" stroke="#aebec4" stroke-dasharray="5 4" stroke-width="2"/>
+</g>
+<path d="M650 121V271" stroke="#343e4c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="518" y="102">mg sin θ downhill</text><text x="669" y="213">mg cos θ inward</text><text x="625" y="301">Weight mg</text>
+</g>
 </svg>

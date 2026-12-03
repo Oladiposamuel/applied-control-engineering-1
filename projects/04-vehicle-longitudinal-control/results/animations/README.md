@@ -7,4 +7,4 @@
 | 03_feedforward_comparison.gif | E06 / E07 | 0.1 s |
 | 04_power_saturation.gif | E08 / E09 | 0.1 s |
 
-Each 1280 × 720 animation draws about 108 uniformly sampled solver rows at 12 fps, including the first, grade-event and final rows. About nine seconds of playback represent 60 s for E01 and the comparisons, or 180 s for E03. The horizontal schematic position is proportional to distance along the road. The inclination is an illustration of the prescribed time-based grade. PNG previews use the same layout and first sample.
+Each 1280 × 720 animation draws 108–109 sampled solver rows, including the first, event and final rows. The ordinary frame cadence is about 12 fps. The 10-second grade-change frame holds for 1.3 seconds in the grade-step and feedforward GIFs. The horizontal schematic position is proportional to distance along the road. The incline shows the prescribed grade at each time. PNG previews show the initial sample.

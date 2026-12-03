@@ -20,12 +20,15 @@ CHANNELS = [
 
 def line(ax, rows, key, label, color, style='-'):
     ax.plot([r['t_s'] for r in rows], [r[key] / (1000 if key == 'power_W' else 1) for r in rows],
-            style, color=color, label=label, lw=1.8)
+            style, color=color, label=label, lw=1.8,
+            drawstyle='steps-post' if key in ('grade_deg','a_raw_mps2','u_actual_N','power_W') else 'default')
 
 
 def save(fig, path):
     for ext in ('png', 'svg'):
         fig.savefig(path.with_suffix('.' + ext), dpi=150)
+    vector = path.with_suffix('.svg')
+    vector.write_text('\n'.join(line.rstrip() for line in vector.read_text().splitlines())+'\n')
     plt.close(fig)
 
 
@@ -100,7 +103,8 @@ def animations(configs, runs, directory):
         rows = runs[names[0]]
         dt = rows[1]['t_s']
         frame_ids = set(np.linspace(0,len(rows)-1,108).round().astype(int))
-        frame_ids.update(round(t/dt) for c in configs if c['id'] in names for t,_ in c['grade_schedule'])
+        events = {round(t/dt) for c in configs if c['id'] in names for t,_ in c['grade_schedule'] if t>0}
+        frame_ids.update(events)
         fig = plt.figure(figsize=(12.8,7.2), dpi=100, layout='constrained')
         grid = fig.add_gridspec(2,2,width_ratios=[1.15,1])
         road = fig.add_subplot(grid[:,0])
@@ -127,7 +131,8 @@ def animations(configs, runs, directory):
             road.clear()
             road.set(xlim=(0,100),ylim=(0,100))
             road.axis('off')
-            road.text(0,96,f"Simulation time {rows[index]['t_s']:.1f} s · compressed playback",fontsize=12,weight='bold')
+            event_label = ' · Grade changes 5° to 10°' if index in events else ''
+            road.text(0,96,f"Time {rows[index]['t_s']:.1f} s{event_label}",fontsize=15,weight='bold')
             for j,n in enumerate(names):
                 r=runs[n][index]
                 base=67-43*j
@@ -141,11 +146,13 @@ def animations(configs, runs, directory):
                 for force,color,offset in [(r['u_actual_N'],COLORS[0],6),(-r['resistance_N'],COLORS[1],9)]:
                     if force:
                         road.annotate('',(x+12*force/scale,y+offset),(x,y+offset),arrowprops=dict(arrowstyle='->',color=color,lw=2))
-                road.text(1,base-14,f"{n}  ·  {r['grade_deg']:.0f}°  ·  {r['v_mps']:.2f} m/s  ·  {r['a_raw_mps2']:+.3f} m/s²",fontsize=11)
-                road.text(1,base-18,f"Request {r['u_cmd_N']:.0f} N  /  capacity {r['F_available_N']:.0f} N",fontsize=9)
+                names_for_readout={'E06':'Fixed FF + P','E07':'Grade-aware FF + P','E08':'Power limited','E09':'Ideal'}
+                road.text(1,base-14,f"{names_for_readout.get(n,n)}  ·  {r['grade_deg']:.0f}°  ·  {r['v_mps']:.2f} m/s",fontsize=14,weight='bold')
+                summary = f"Acceleration {r['a_raw_mps2']:+.3f} m/s²  ·  Request {r['u_cmd_N']:.0f} N"
+                road.text(1,base-20,summary,fontsize=12)
                 limit = r['saturation'] if r['limits_enabled'] else 'ideal upper limits inactive'
-                road.text(1,base-22,f"Delivered {r['u_actual_N']:.0f} N  /  {r['power_W']/1000:.1f} kW  ·  {limit}",fontsize=9)
-            road.text(1, -6, 'Schematic grade · teal traction / orange resistance',fontsize=9)
+                road.text(1,base-25,f"Delivered {r['u_actual_N']:.0f} N  ·  {r['power_W']/1000:.1f} kW  ·  {limit}",fontsize=10)
+            road.text(1, -6, 'Compressed playback · teal traction / orange resistance',fontsize=9)
             for cursor in cursors:
                 cursor.set_xdata([rows[index]['t_s']]*2)
 
@@ -164,6 +171,7 @@ def animations(configs, runs, directory):
             if palette is None:
                 palette = rgb.quantize(colors=192)
             frames.append(rgb.quantize(palette=palette, dither=Image.Dither.NONE))
-        timing = [90 if i%3==2 else 80 for i in range(len(frames))]
+        timing = [1300 if index in events else 90 if i%3==2 else 80
+                  for i,index in enumerate(sorted(frame_ids))]
         frames[0].save(out/(filename+'.gif'), save_all=True, append_images=frames[1:], duration=timing, loop=0, disposal=1)
         plt.close(fig)

@@ -2,7 +2,18 @@
 
 This study integrates a nonlinear forward-motion plant, three algebraic controller modes and traction limits with explicit Forward Euler. The goal is to explain grade disturbance, steady speed error and the difference between force capacity and delivery. [Handwritten evidence and corrections](docs/handwritten/README.md) · [Signal flow](docs/architecture.md) · [Verification](docs/verification.md)
 
-![Incline free-body schematic](docs/free-body.svg)
+## Grade change at 10 seconds
+
+The E06 and E07 vehicles enter the 10° grade at the same 25 m/s. Both use the same traction and power limits.
+
+| Controller | Requested traction at 10 s | Net acceleration at 10 s | Speed at 60 s |
+|---|---:|---:|---:|
+| Fixed feedforward + P | 1,755.04 N | −0.847 m/s² | 22.554 m/s |
+| Grade-aware feedforward + P | 3,025.26 N | 0.000 m/s² | 25.000 m/s |
+
+At the event, speed error is zero and fixed feedforward leaves about 1,270 N of resistance uncompensated. As the vehicle slows, the proportional term rises until delivered force balances resistance at the lower speed. Grade-aware feedforward supplies the additional force immediately under exact grade observation and an exact load model.
+
+![Incline free-body schematic with separate weight decomposition](docs/free-body.svg)
 
 ## Force balance and state
 
@@ -32,6 +43,8 @@ Evaluate every signal at the old state and the current grade. Then use $x_{k+1}=
 
 The terminal row evaluates forces and has blank outgoing-step diagnostics. At zero, the numerical clamp prevents reversal. During a step that crosses zero, the old-speed position update can overestimate stopping distance.
 
+[Handwritten Euler steps (page 06)](docs/handwritten/originals/06_forward_euler.jpeg) show the old-speed position update used in the table.
+
 ## Feedforward, feedback and actuator
 
 Open loop commands constant traction. Fixed feedforward adds $R(v_{ref},\theta_{nominal})$ to $K_p(v_{ref}-v)$; grade-aware feedforward uses measured grade. At 22 m/s with reference 25 m/s and gain 500 N·s/m, the nominal bias is 1755.038 N and P contributes 1500 N. The plant uses drag at the actual speed, yielding +1.038000 m/s². When grade changes, fixed feedforward initially remains 1755.038 N and produces −0.846815 m/s² at zero speed error. Grade-aware feedforward immediately requests 3025.261 N and balances the modeled load. Feedback corrects mismatches between the predicted and actual response.
@@ -41,6 +54,8 @@ At or below base speed $P_{max}/F_{max}=25$ m/s, the default capacity is 4000 N.
 ![E06 and E07 speed, error, delivered force and grade with a 10 s event. Both are constrained, dt 0.1 s.](results/feedforward_comparison.png)
 
 ![E08 constrained and E09 ideal, dt 0.1 s.](results/power_comparison.png)
+
+[Power limits (page 11)](docs/handwritten/originals/11_power_constraints.jpeg) and the [integrated model draft (page 12)](docs/handwritten/originals/12_integrated_model_draft.jpeg) explain the actuator correction. Capacity sets the upper bound on the controller request.
 
 ## Reproducible experiments and scope
 
@@ -58,7 +73,7 @@ The [captioned appendix](docs/handwritten/README.md) records the status of all t
 
 ![At x = 100 m, v = 25 m/s and u = 2000 N, acceleration is about 0.1633 m/s². Position does not enter the force balance on a fixed grade.](docs/handwritten/originals/05_state_evaluation.jpeg)
 
-![Position uses the old speed. The exact table below resolves notation and rounding through four one-second steps.](docs/handwritten/originals/06_forward_euler.jpeg)
+![Position uses the old speed. The Euler table above reports all five samples.](docs/handwritten/originals/06_forward_euler.jpeg)
 
 ![Fixed feedforward and zero initial speed error yield −0.8468 m/s² just after the grade change.](docs/handwritten/originals/08_fixed_feedforward_disturbance.jpeg)
 

@@ -61,7 +61,7 @@ def main():
         path = ROOT / 'results' / name
         path.mkdir(parents=True, exist_ok=True)
         with (path / 'timeseries.csv').open('w', newline='') as file:
-            writer = csv.DictWriter(file, rows[0])
+            writer = csv.DictWriter(file, rows[0], lineterminator='\n')
             writer.writeheader()
             writer.writerows(rows)
         last = rows[-1]
@@ -91,6 +91,7 @@ def main():
     plots(scenarios, runs, ROOT/'results')
     for name in ('feedforward_comparison.png', 'power_comparison.png'):
         copy2(ROOT / 'results' / name, APP / name)
+    copy2(ROOT / 'results/E03/overview.png', APP / 'grade_step.png')
 
 
 if __name__ == '__main__':

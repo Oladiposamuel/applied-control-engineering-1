@@ -14,21 +14,28 @@
 <label for="comparison">Compare traces</label> <select id="comparison"><option value="">Off</option><option value="E06">E06 / E07 · feedforward</option><option value="E08">E08 / E09 · power</option></select>
 </section>
 <section class="vehicle-card vehicle-run"><h2>Motion and force balance</h2>
+<div class="vehicle-player"><button type="button" id="play">Play</button><button type="button" id="rewind">Rewind</button><button type="button" id="step">Step</button><button type="button" id="gradeJump" hidden>Jump to grade change</button><label>Speed <select id="rate"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select></label><label class="vehicle-scrub">Timeline <input id="timeline" type="range" min="0" max="0" value="0"></label><output id="clock"></output></div>
+<p id="gradeReadout" class="vehicle-secondary"></p>
+<div class="vehicle-comparison">
+<section><h3 id="primaryTitle"></h3>
 <div id="scene" class="vehicle-scene" role="img" aria-label="Schematic vehicle and grade">
 <div id="road" class="vehicle-road"><div id="car" class="vehicle-car"><i></i><i></i></div><span id="tractionArrow"></span><span id="resistArrow"></span></div>
 </div>
-<div id="comparisonScene" class="vehicle-scene" role="img" aria-label="Comparison vehicle on the same distance scale" hidden>
-<div id="comparisonRoad" class="vehicle-road"><div class="vehicle-car vehicle-car-alt"><i></i><i></i></div></div>
+<dl id="readouts" class="vehicle-readouts"></dl></section>
+<section id="comparisonPanel" hidden><h3 id="comparisonTitle"></h3>
+<div id="comparisonScene" class="vehicle-scene" role="img" aria-label="Comparison vehicle on the same distance scale">
+<div id="comparisonRoad" class="vehicle-road"><div class="vehicle-car vehicle-car-alt"><i></i><i></i></div><span class="vehicle-force-forward" id="comparisonTraction"></span><span class="vehicle-force-back" id="comparisonResistance"></span></div>
+</div>
+<dl id="comparisonReadouts" class="vehicle-readouts"></dl></section>
 </div>
 <p class="vehicle-secondary">Schematic time-based grade. Road markings track distance travelled. Teal shows delivered traction and amber shows total resistance.</p>
-<div class="vehicle-player"><button type="button" id="play">Play</button><button type="button" id="rewind">Rewind</button><label>Speed <select id="rate"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select></label><label class="vehicle-scrub">Timeline <input id="timeline" type="range" min="0" max="0" value="0"></label><output id="clock"></output></div>
-<div id="readouts" class="vehicle-readouts"></div><div id="forces"></div><p id="status"></p>
+<details class="vehicle-extra"><summary>Force breakdown for this sample</summary><div id="forces"></div><p id="status"></p></details>
 </section>
 <details class="vehicle-card"><summary>Change simulation parameters</summary><form id="parameters"><div id="fields" class="vehicle-fields"></div><button>Apply</button> <button type="button" id="reset">Reset preset</button> <button type="button" id="nominal">Reset nominal</button></form></details>
 <p id="message" role="status"></p>
-<section class="vehicle-card"><h2>Time histories</h2><p id="plotLegend"></p><div id="charts" class="vehicle-charts"></div></section>
+<section class="vehicle-card"><h2>Time histories</h2><p id="plotLegend"></p><div id="charts" class="vehicle-charts"></div><details id="moreCharts" class="vehicle-extra"><summary>All other traces</summary><div id="extraCharts" class="vehicle-charts"></div></details></section>
 <section class="vehicle-card"><h2>Traction operating envelope</h2><p id="baseSpeed"></p><canvas id="envelope" role="img" aria-label="Traction capacity versus speed"></canvas>
-<form id="instant"><label>Speed (m/s) <input id="instantSpeed" type="number" min="0" max="150" step="any" value="40" required></label> <label>Request (N) <input id="instantForce" type="number" step="any" min="-100000" max="100000" value="1000" required></label> <button>Evaluate</button></form><p id="instantResult"></p></section>
+<p id="envelopePoint"></p><form id="instant"><label>Speed (m/s) <input id="instantSpeed" type="number" min="0" max="150" step="any" value="40" required></label> <label>Request (N) <input id="instantForce" type="number" step="any" min="-100000" max="100000" value="1000" required></label> <button>Evaluate</button></form><button type="button" id="request1000">40 m/s · 1,000 N request</button> <button type="button" id="request4000">40 m/s · 4,000 N request</button><p id="instantResult" aria-live="polite"></p></section>
 <section class="vehicle-card"><h2>Numerical evidence</h2><div id="evidence"></div><button type="button" id="csv">Download CSV</button> <button type="button" id="json">Download JSON</button></section>
 <section class="vehicle-card"><h2>Model limits</h2><p>This forward-only model uses ideal grade observation, instantaneous traction and explicit Forward Euler. Negative requests clip to zero traction. The zero-speed clamp is an integration boundary and does not model a brake. Ideal benchmarks disable upper traction limits. <a href="vehicle-control-report.html">Read the assumptions and handwritten corrections.</a></p></section>
 </main><script src="vehicle-model.js"></script><script src="vehicle-control.js"></script>
