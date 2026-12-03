@@ -1,0 +1,21 @@
+defaults:
+  initial_state: [0, 20]
+  dt_s: 0.1
+  duration_s: 60
+  mode: open_loop
+  reference_mps: 25
+  constant_force_N: 4000
+  nominal_grade_deg: 5
+  grade_schedule: [[0, 5]]
+  limits_enabled: false
+  parameters: {}
+scenarios:
+  E01: {description: Initial uphill force balance}
+  E02: {description: Ideal speed equilibrium, duration_s: 300}
+  E03: {description: Grade change from exact equilibrium, initial_state: [0, 78.602798471804], grade_schedule: [[0, 5], [10, 10]], duration_s: 180}
+  E04: {description: Four handwritten Euler updates, initial_state: [100, 25], constant_force_N: 2000, dt_s: 1, duration_s: 4}
+  E05: {description: Fixed feedforward plus P tracking, initial_state: [0, 22], mode: fixed_ff_p, limits_enabled: true, duration_s: 40}
+  E06: {description: Fixed feedforward during grade change, initial_state: [0, 25], mode: fixed_ff_p, limits_enabled: true, grade_schedule: [[0, 5], [10, 10]]}
+  E07: {description: Grade-aware feedforward during grade change, initial_state: [0, 25], mode: grade_aware_ff_p, limits_enabled: true, grade_schedule: [[0, 5], [10, 10]]}
+  E08: {description: Power-limited acceleration, initial_state: [0, 40], limits_enabled: true}
+  E09: {description: Ideal acceleration comparison, initial_state: [0, 40]}

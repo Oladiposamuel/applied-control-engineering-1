@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" role="img" aria-labelledby="title desc">
+<title id="title">Forces on a vehicle climbing an incline</title><desc id="desc">Traction points uphill, rolling resistance and drag point downhill, the normal force points away from the surface, and weight points vertically down. Gravity components are decompositions of weight.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="context-stroke"/></marker></defs>
+<rect width="700" height="290" fill="#f5fafb"/>
+<g transform="translate(343 154) rotate(-15)">
+<path d="M-292 35H292" stroke="#334655" stroke-width="4"/>
+<rect x="-52" y="-26" width="104" height="52" rx="9" fill="#ccece6" stroke="#334655"/><circle cx="-32" cy="26" r="9" fill="#334655"/><circle cx="32" cy="26" r="9" fill="#334655"/>
+<g stroke-width="3" marker-end="url(#arrow)"><path d="M0 -7H175" stroke="#087f83"/><path d="M0 -7H-171" stroke="#b45524"/><path d="M0 -7V-108" stroke="#234a78"/><path d="M0 -7V90" stroke="#596574" stroke-dasharray="4 4"/><path d="M0 -7H-26" stroke="#596574" stroke-dasharray="4 4"/></g>
+<g fill="#172c3b" font-family="system-ui" font-size="15"><text x="142" y="-18">Traction</text><text x="-262" y="-18">Rolling + drag</text><text x="10" y="-88">Normal</text><text x="-174" y="78">mg sin θ downhill</text><text x="9" y="75">mg cos θ inward</text></g></g>
+<path d="M341 147V257" stroke="#343e4c" stroke-width="3" marker-end="url(#arrow)"/><text x="354" y="263" font-size="17" font-family="system-ui">Weight mg</text>
+</svg>

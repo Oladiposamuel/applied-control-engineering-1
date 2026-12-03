@@ -2,6 +2,8 @@ PYTHON := .venv/bin/python
 PROJECT := projects/01-water-tank
 PROJECT2 := projects/02-coupled-two-tank
 PROJECT3 := projects/03-train-motion-control
+PROJECT4 := projects/04-vehicle-longitudinal-control
+VEHICLE_ENV := PYTHONPATH=$(PROJECT4)/src MPLBACKEND=Agg MPLCONFIGDIR=.cache/matplotlib
 RUN_ENV := PYTHONPATH=$(PROJECT)/src MPLBACKEND=Agg MPLCONFIGDIR=.cache/matplotlib
 
 .PHONY: setup test run test-train run-train clean-results
@@ -32,4 +34,17 @@ run-train:
 
 clean-results:
 	find $(PROJECT)/results -type f \( -name '*.png' -o -name '*.txt' \) -delete
+
+.PHONY: vehicle-test vehicle-results vehicle-animations vehicle-parity
+vehicle-test:
+	$(VEHICLE_ENV) $(PYTHON) -m pytest -q $(PROJECT4)/tests
+
+vehicle-results:
+	$(VEHICLE_ENV) $(PYTHON) -m vehicle.cli run-all
+
+vehicle-animations:
+	$(VEHICLE_ENV) $(PYTHON) -m vehicle.cli animate
+
+vehicle-parity:
+	npm --prefix apps/control-lab run build
 
