@@ -21,6 +21,7 @@ projects/<number>-<name>/
 | [02 — Coupled two-tank](projects/02-coupled-two-tank/README.md) | Mass-conserving two-tank dynamics, P and PI control | Complete |
 | [03 — Train motion control](projects/03-train-motion-control/README.md) | Newtonian motion, speed P/PI, position P/PD/PID, braking feasibility | Complete |
 | [04 — Vehicle longitudinal control](projects/04-vehicle-longitudinal-control/README.md) | Nonlinear incline dynamics, grade-aware feedforward, traction and wheel-power limits | Local implementation |
+| [05 — Vehicle steering](projects/05-vehicle-steering/README.md) | Kinematic bicycle, Forward Euler and pure-pursuit lane-change tracking | Implemented |
 
 ## Interactive dashboard
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vehicle steering and lane-change tracking | Control Lab</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="steering.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">CL</span> CONTROL LAB</a><nav class="phase-nav" aria-label="Projects"><a href="train-control.html">Train</a><a href="vehicle-control.html">Longitudinal</a><a class="active" href="vehicle-steering.html" aria-current="page">Steering</a></nav></header>
+<main class="steering">
+<header class="steering-intro"><p>APPLIED CONTROL ENGINEERING · PROJECT 05</p><h1>Vehicle steering and lane-change tracking</h1><p>If I hold the steering angle fixed, where will the rear axle be after one second?</p><a href="vehicle-steering-report.html">Technical report and notebook</a></header>
+<section class="steering-card" aria-labelledby="run-title">
+<h2 id="run-title">Choose a simulation</h2>
+<fieldset id="steeringMode"><legend>Run</legend><label><input name="run" type="radio" value="turn" checked> Constant steering</label><label><input name="run" type="radio" value="lane"> Lane change</label></fieldset>
+<fieldset id="steeringLookahead" hidden><legend>Lookahead chord</legend><label><input name="lookahead" type="radio" value="3"> 3 m</label><label><input name="lookahead" type="radio" value="5" checked> 5 m</label><label><input name="lookahead" type="radio" value="8"> 8 m</label></fieldset>
+<p id="steeringExplanation"></p>
+<div class="steering-toolbar">
+<button type="button" id="steeringPlay">Play</button><button type="button" id="steeringReset">Reset</button><button type="button" id="steeringStep">Step</button><button type="button" id="steeringCountersteer" hidden>Jump to countersteer</button>
+<label>Simulation time <input id="steeringTime" type="range" min="0" max="10" step="1" value="0"></label><output id="steeringClock" for="steeringTime">0.00 s</output></div>
+<canvas id="steeringMap" class="steering-map" role="img" aria-label="Top-down map with equal scales, rear axle, vehicle heading and front wheel"></canvas>
+<p class="steering-key" id="steeringKey"></p>
+<dl id="steeringState" class="steering-readouts" aria-label="Vehicle state at the selected time"></dl>
+<p id="steeringInsight"></p>
+<div id="steeringErrors" class="steering-charts" hidden>
+<section><h3>Steering command (°)</h3><canvas id="steeringChart" role="img" aria-label="Steering command and synchronized time cursor"></canvas></section>
+<section><h3>Signed cross-track error (m)</h3><canvas id="crossTrackChart" role="img" aria-label="Signed cross-track error and synchronized time cursor"></canvas></section>
+<section><h3>Heading error (°)</h3><canvas id="headingErrorChart" role="img" aria-label="Heading error and synchronized time cursor"></canvas></section>
+</div>
+<button type="button" id="steeringCsv">Download simulated CSV</button>
+</section>
+<section class="steering-card"><h2>What lookahead changes</h2><p>All three runs use the same path, speed and timestep. The 3 m run tracks closest and uses the largest peak steering command. The 8 m run uses less peak steering and deviates farther from the assigned path in this exercise.</p>
+<div class="steering-table"><table><thead><tr><th scope="col">Lookahead</th><th scope="col">Peak |error| (m)</th><th scope="col">RMS error (m)</th><th scope="col">Peak |steering| (°)</th></tr></thead><tbody id="steeringMetrics"></tbody></table></div>
+<p>The model holds rear-axle speed at 5 m/s and assumes ideal rolling, instantaneous steering and a flat surface. <a href="vehicle-steering-report.html">Read the equations and verification</a>.</p></section>
+</main>
+<script src="steering-model.js"></script><script src="steering-control.js"></script>
+</body></html>
