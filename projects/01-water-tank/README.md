@@ -4,7 +4,7 @@
 
 Mathematical model, verified Python results, equilibrium bias, and the permanent error left by an unmodelled disturbance.
 
-[Open the interactive proportional-control companion](https://control-lab-alpha.vercel.app/) · [Open the shareable web report](https://control-lab-alpha.vercel.app/p-control-report)
+[Open the interactive proportional-control companion](https://control-lab-alpha.vercel.app/p-control) · [Open the shareable web report](https://control-lab-alpha.vercel.app/p-control-report)
 
 <p align="center">
   <img src="docs/assets/p-control-feedback-loop.png" alt="Closed-loop proportional control diagram for the single water tank" width="900">
@@ -154,4 +154,4 @@ This report includes existing code-generated images; it is not a claim that the 
 
 **Source distinction:** numerical results and the test count in this report come from the existing single-tank Python archive.
 
-**Interactive illustration:** [Control Lab proportional page](https://control-lab-alpha.vercel.app/).
+**Interactive illustration:** [Control Lab proportional page](https://control-lab-alpha.vercel.app/p-control).
